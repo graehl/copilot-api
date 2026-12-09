@@ -9,6 +9,7 @@ import { pollAccessToken } from "~/services/github/poll-access-token"
 
 import { HTTPError } from "./error"
 import { state } from "./state"
+import { cacheModels } from "./utils"
 
 const readGithubToken = () => fs.readFile(PATHS.GITHUB_TOKEN_PATH, "utf8")
 
@@ -38,6 +39,15 @@ export const setupCopilotToken = async () => {
     } catch (error) {
       consola.error("Failed to refresh Copilot token:", error)
       throw error
+    }
+
+    try {
+      await cacheModels()
+    } catch (error) {
+      consola.warn(
+        "Keeping previous Copilot model catalog after refresh failed:",
+        error,
+      )
     }
   }, refreshInterval)
 }
