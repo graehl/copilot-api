@@ -364,7 +364,7 @@ function translateOutputItem(
     return [
       {
         type: "thinking",
-        thinking: thinking || "Thinking...",
+        thinking: thinking ?? "",
         signature: `${item.encrypted_content}${REASONING_SIGNATURE_SEPARATOR}${item.id}`,
       },
     ]

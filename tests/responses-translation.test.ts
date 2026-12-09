@@ -311,6 +311,28 @@ describe("Anthropic system-role message to Responses", () => {
 })
 
 describe("Responses to Anthropic translation", () => {
+  test("replays signed reasoning with an empty summary unchanged", () => {
+    const item = {
+      type: "reasoning" as const,
+      id: "rs_1",
+      encrypted_content: "opaque",
+      summary: [],
+    }
+    const response = translateResponsesToAnthropic({
+      id: "resp_1",
+      object: "response",
+      model: "test",
+      status: "completed",
+      output: [item],
+    })
+    const replay = translateAnthropicToResponses({
+      model: response.model,
+      max_tokens: 64,
+      messages: [{ role: "assistant", content: response.content }],
+    })
+    expect(replay.input).toEqual([item])
+  })
+
   test("round-trips encrypted reasoning and tool calls", () => {
     const response: ResponsesResult = {
       id: "resp_1",

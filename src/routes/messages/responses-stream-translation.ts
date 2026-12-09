@@ -335,15 +335,13 @@ function handleReasoningDone(
       ?.map((part) => part.text ?? "")
       .filter(Boolean)
       .join("\n\n")
-    events.push({
-      type: "content_block_delta",
-      index: block.index,
-      delta: {
-        type: "thinking_delta",
-        thinking: thinking || "Thinking...",
-      },
-    })
-    block.hasDelta = true
+    if (thinking) {
+      events.push({
+        type: "content_block_delta",
+        index: block.index,
+        delta: { type: "thinking_delta", thinking },
+      })
+    }
   }
   if (reasoning.encrypted_content && !block.closed) {
     events.push({

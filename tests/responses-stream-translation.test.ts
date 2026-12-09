@@ -5,6 +5,32 @@ import {
   translateResponsesStreamEvent,
 } from "~/routes/messages/responses-stream-translation"
 
+test("closes a summary-free reasoning block with just its signature", () => {
+  const state = createResponsesStreamState()
+  const item = {
+    type: "reasoning",
+    id: "rs_1",
+    encrypted_content: "opaque",
+    summary: [],
+  }
+  translateResponsesStreamEvent(
+    { type: "response.output_item.added", output_index: 0, item },
+    state,
+  )
+  const done = translateResponsesStreamEvent(
+    { type: "response.output_item.done", output_index: 0, item },
+    state,
+  )
+  expect(done).toEqual([
+    {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "signature_delta", signature: "opaque@rs_1" },
+    },
+    { type: "content_block_stop", index: 0 },
+  ])
+})
+
 describe("Responses to Anthropic stream translation", () => {
   test("streams signed reasoning, text, and completion usage", () => {
     const state = createResponsesStreamState()
