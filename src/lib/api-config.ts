@@ -2,6 +2,14 @@ import { randomUUID } from "node:crypto"
 
 import type { State } from "./state"
 
+/** Without an override, each workaround uses its endpoint-specific default. */
+export function legacyChatRewritesOverride(
+  request: Request,
+): boolean | undefined {
+  const value = request.headers.get("x-copilot-api-legacy-rewrites")
+  return value === null ? undefined : value === "1"
+}
+
 export const standardHeaders = () => ({
   "content-type": "application/json",
   accept: "application/json",

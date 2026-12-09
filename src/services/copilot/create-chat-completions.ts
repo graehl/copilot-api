@@ -7,6 +7,7 @@ import { state } from "~/lib/state"
 
 export const createChatCompletions = async (
   payload: ChatCompletionsPayload,
+  legacyRewrites = true,
 ) => {
   if (!state.copilotToken) throw new Error("Copilot token not found")
 
@@ -31,7 +32,9 @@ export const createChatCompletions = async (
   const response = await fetch(`${copilotBaseUrl(state)}/chat/completions`, {
     method: "POST",
     headers,
-    body: JSON.stringify(endWithNonAssistantForGemini(payload)),
+    body: JSON.stringify(
+      legacyRewrites ? endWithNonAssistantForGemini(payload) : payload,
+    ),
   })
 
   if (!response.ok) {

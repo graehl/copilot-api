@@ -246,6 +246,18 @@ call at most. The proxy forwards this as `parallel_tool_calls: false` on
 both OpenAI endpoints. Copilot's `gemini-3.8-flash` can still return
 multiple calls in one turn.
 
+Copilot rejects a Gemini conversation that ends with assistant text. By
+default, the Chat Completions backend appends a user turn (`Continue.`) for
+that prefill. For bulk annotation with exact turns, send
+`X-Copilot-API-Legacy-Rewrites: 0` to get Copilot's error instead. This
+works on both `/v1/chat/completions` and `/v1/messages`.
+
+The Messages adapter sends the requested Claude model ID by default. An
+older client targeting a catalog that still serves Claude 4 can send
+`X-Copilot-API-Legacy-Rewrites: 1` to strip the date from
+`claude-sonnet-4-YYYYMMDD` or `claude-opus-4-YYYYMMDD` on the Chat
+Completions backend. The proxy consumes the header locally.
+
 ### Usage Monitoring Endpoints
 
 New endpoints for monitoring your Copilot usage and quotas.

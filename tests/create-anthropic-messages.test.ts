@@ -96,6 +96,53 @@ describe("Copilot Messages endpoint selection", () => {
   })
 })
 
+const gemini = "gemini-3.8-flash"
+const datedSonnet = "claude-sonnet-4-20250514"
+test.each([
+  { route: "/v1/chat/completions", model: gemini, addContinue: true },
+  { route: "/v1/chat/completions", model: gemini, override: "0" },
+  { route: "/v1/messages", model: gemini, addContinue: true },
+  { route: "/v1/messages", model: gemini, override: "0" },
+  { route: "/v1/messages", model: datedSonnet },
+  {
+    route: "/v1/messages",
+    model: datedSonnet,
+    override: "1",
+    expectedModel: "claude-sonnet-4",
+  },
+  { route: "/v1/messages", model: "claude-opus-4-1", override: "1" },
+])(
+  "Chat Completions compatibility for $route and $model ($override)",
+  async ({ route, model, override, expectedModel, addContinue }) => {
+    const messages = [
+      { role: "user", content: "Count." },
+      { role: "assistant", content: "1, 2," },
+    ]
+    const upstream = mock((_url: string, _init: RequestInit) =>
+      Promise.resolve(Response.json({ id: "completion", model, choices: [] })),
+    )
+    globalThis.fetch = upstream as unknown as typeof fetch
+    const res = await server.request(route, {
+      method: "POST",
+      headers: override ? { "X-Copilot-API-Legacy-Rewrites": override } : {},
+      body: JSON.stringify({ model, messages, max_tokens: 32 }),
+    })
+    expect(res.status).toBe(200)
+    expect(upstream).toHaveBeenCalledTimes(1)
+    const [, init] = upstream.mock.calls[0]
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      model: expectedModel ?? model,
+      messages:
+        addContinue ?
+          [...messages, { role: "user", content: "Continue." }]
+        : messages,
+    })
+    expect(new Headers(init.headers).has("X-Copilot-API-Legacy-Rewrites")).toBe(
+      false,
+    )
+  },
+)
+
 test("forwards Anthropic payloads unchanged to the native endpoint", async () => {
   const payload: AnthropicMessagesPayload = {
     model: "claude-sonnet-5",

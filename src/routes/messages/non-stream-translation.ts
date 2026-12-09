@@ -30,11 +30,12 @@ import { mapOpenAIStopReasonToAnthropic } from "./utils"
 // marker. Only the native `/v1/messages` passthrough carries them through.
 export function translateToOpenAI(
   payload: AnthropicMessagesPayload,
+  legacyRewrites = false,
 ): ChatCompletionsPayload {
   const format = payload.output_config?.format
   const disableParallel = payload.tool_choice?.disable_parallel_tool_use
   return {
-    model: translateModelName(payload.model),
+    model: legacyRewrites ? translateModelName(payload.model) : payload.model,
     messages: translateAnthropicMessagesToOpenAI(
       payload.messages,
       payload.system,
@@ -65,13 +66,8 @@ export function translateToOpenAI(
 }
 
 function translateModelName(model: string): string {
-  // Subagent requests use a specific model number which Copilot doesn't support
-  if (model.startsWith("claude-sonnet-4-")) {
-    return model.replace(/^claude-sonnet-4-.*/, "claude-sonnet-4")
-  } else if (model.startsWith("claude-opus-")) {
-    return model.replace(/^claude-opus-4-.*/, "claude-opus-4")
-  }
-  return model
+  // Older Claude Code subagents sent a date suffix for Claude 4.
+  return model.replace(/^(claude-(?:sonnet|opus)-4)-\d{8}$/, "$1")
 }
 
 function translateAnthropicMessagesToOpenAI(

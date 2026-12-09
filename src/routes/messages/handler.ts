@@ -3,6 +3,7 @@ import type { Context } from "hono"
 import consola from "consola"
 import { streamSSE } from "hono/streaming"
 
+import { legacyChatRewritesOverride } from "~/lib/api-config"
 import { awaitApproval } from "~/lib/approval"
 import { checkRateLimit } from "~/lib/rate-limit"
 import { state } from "~/lib/state"
@@ -105,13 +106,14 @@ async function handleChatCompletions(
   c: Context,
   anthropicPayload: AnthropicMessagesPayload,
 ) {
-  const openAIPayload = translateToOpenAI(anthropicPayload)
+  const legacyRewrites = legacyChatRewritesOverride(c.req.raw)
+  const openAIPayload = translateToOpenAI(anthropicPayload, legacyRewrites)
   consola.debug(
     "Translated OpenAI request payload:",
     JSON.stringify(openAIPayload),
   )
 
-  const response = await createChatCompletions(openAIPayload)
+  const response = await createChatCompletions(openAIPayload, legacyRewrites)
 
   if (isNonStreaming(response)) {
     consola.debug(
