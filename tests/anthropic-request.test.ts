@@ -63,6 +63,35 @@ function isValidChatCompletionRequest(payload: unknown): boolean {
 }
 
 describe("Anthropic to OpenAI translation logic", () => {
+  test("preserves output constraints and serial tool use", () => {
+    const schema = {
+      type: "object",
+      properties: { value: { type: "string" } },
+      required: ["value"],
+      additionalProperties: false,
+    }
+    const translated = translateToOpenAI({
+      model: "kimi-k3",
+      messages: [{ role: "user", content: "Look up a value." }],
+      max_tokens: 256,
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      tool_choice: { type: "any", disable_parallel_tool_use: true },
+      tools: [{ name: "lookup", input_schema: schema, strict: true }],
+    })
+    expect(translated).toMatchObject({
+      reasoning_effort: "low",
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "response", strict: true, schema },
+      },
+      tool_choice: "required",
+      parallel_tool_calls: false,
+      tools: [
+        { function: { name: "lookup", parameters: schema, strict: true } },
+      ],
+    })
+  })
+
   test("should translate minimal Anthropic payload to valid OpenAI payload", () => {
     const anthropicPayload: AnthropicMessagesPayload = {
       model: "gpt-4o",

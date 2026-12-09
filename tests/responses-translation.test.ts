@@ -10,6 +10,37 @@ import {
 import { hasInputImage } from "~/routes/responses/handler"
 
 describe("Anthropic to Responses translation", () => {
+  test("preserves a strict output schema and serial tool use", () => {
+    const schema = {
+      type: "object",
+      properties: { value: { type: "string" } },
+      required: ["value"],
+      additionalProperties: false,
+    }
+    const translated = translateAnthropicToResponses({
+      model: "gpt-6-luna",
+      messages: [{ role: "user", content: "Look up a value." }],
+      max_tokens: 256,
+      output_config: { format: { type: "json_schema", schema } },
+      tool_choice: {
+        type: "tool",
+        name: "lookup",
+        disable_parallel_tool_use: true,
+      },
+      tools: [{ name: "lookup", input_schema: schema, strict: true }],
+    })
+    expect(translated).toMatchObject({
+      text: {
+        format: { type: "json_schema", name: "response", strict: true, schema },
+      },
+      tool_choice: { type: "function", name: "lookup" },
+      parallel_tool_calls: false,
+      tools: [
+        { type: "function", name: "lookup", parameters: schema, strict: true },
+      ],
+    })
+  })
+
   test("preserves system context, assistant prefill, tools, and effort", () => {
     const payload: AnthropicMessagesPayload = {
       model: "gpt-5.6-terra",

@@ -19,6 +19,7 @@ export interface AnthropicMessagesPayload {
   tool_choice?: {
     type: "auto" | "any" | "tool" | "none"
     name?: string
+    disable_parallel_tool_use?: boolean
   }
   thinking?: {
     type: "adaptive" | "enabled"
@@ -26,6 +27,7 @@ export interface AnthropicMessagesPayload {
   }
   output_config?: {
     effort?: "none" | "low" | "medium" | "high" | "xhigh" | "max"
+    format?: { type: "json_schema"; schema: Record<string, unknown> }
   }
   service_tier?: "auto" | "standard_only"
 }
@@ -145,6 +147,7 @@ export interface AnthropicClientTool {
   name: string
   description?: string
   input_schema: Record<string, unknown>
+  strict?: boolean
   cache_control?: AnthropicCacheControl
 }
 

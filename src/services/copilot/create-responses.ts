@@ -16,6 +16,14 @@ export interface ResponsesPayload {
   stream?: boolean
   store: false
   parallel_tool_calls?: boolean
+  text?: {
+    format: {
+      type: "json_schema"
+      name: string
+      schema: Record<string, unknown>
+      strict: boolean
+    }
+  }
   reasoning?: {
     effort: string
     summary: "auto"
@@ -36,7 +44,7 @@ export interface ResponseFunctionTool {
   name: string
   description?: string
   parameters: Record<string, unknown>
-  strict: false
+  strict: boolean
 }
 
 export interface ResponseWebSearchTool {

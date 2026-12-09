@@ -61,17 +61,32 @@ export async function handleCompletion(c: Context) {
     )
   }
 
+  const supports = selectedModel?.capabilities?.supports
+  if (
+    endpoint !== "/v1/messages"
+    && anthropicPayload.output_config?.format?.type === "json_schema"
+    && supports
+    && supports.structured_outputs !== true
+  ) {
+    return c.json(
+      {
+        error: {
+          type: "invalid_request_error",
+          message: `Model "${anthropicPayload.model}" does not advertise structured outputs`,
+        },
+      },
+      400,
+    )
+  }
+
   if (state.manualApprove) {
     await awaitApproval()
   }
 
   if (endpoint === "/v1/messages") {
-    const forwardedHeaders: Record<string, string> = {}
-    for (const [name, value] of c.req.raw.headers) {
-      if (name.toLowerCase().startsWith("anthropic-")) {
-        forwardedHeaders[name] = value
-      }
-    }
+    const forwardedHeaders = Object.fromEntries(
+      [...c.req.raw.headers].filter(([name]) => name.startsWith("anthropic-")),
+    )
     return await createAnthropicMessages(
       anthropicPayload,
       forwardedHeaders,
@@ -83,6 +98,13 @@ export async function handleCompletion(c: Context) {
     return await handleResponses(c, anthropicPayload)
   }
 
+  return await handleChatCompletions(c, anthropicPayload)
+}
+
+async function handleChatCompletions(
+  c: Context,
+  anthropicPayload: AnthropicMessagesPayload,
+) {
   const openAIPayload = translateToOpenAI(anthropicPayload)
   consola.debug(
     "Translated OpenAI request payload:",

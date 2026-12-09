@@ -8,6 +8,7 @@ import type {
 
 import { state } from "~/lib/state"
 import { selectCopilotMessagesEndpoint } from "~/routes/messages/endpoint-selection"
+import { server } from "~/server"
 import { createAnthropicMessages } from "~/services/copilot/create-anthropic-messages"
 
 const originalFetch = globalThis.fetch
@@ -23,6 +24,54 @@ afterEach(() => {
 })
 
 describe("Copilot Messages endpoint selection", () => {
+  const originalModels = state.models
+  afterEach(() => {
+    state.models = originalModels
+  })
+
+  test("rejects structured output when the translation target lacks it", async () => {
+    const upstream = mock(() =>
+      Promise.resolve(new Response("unexpected request", { status: 502 })),
+    )
+    globalThis.fetch = upstream as unknown as typeof fetch
+    state.models = {
+      object: "list",
+      data: [
+        {
+          id: "gemini-test",
+          name: "Gemini",
+          object: "model",
+          version: "1",
+          vendor: "Google",
+          preview: false,
+          model_picker_enabled: true,
+          supported_endpoints: ["/chat/completions"],
+          capabilities: {
+            family: "gemini",
+            type: "chat",
+            object: "model_capabilities",
+            tokenizer: "test",
+            supports: { tool_calls: true },
+          },
+        },
+      ],
+    }
+    const res = await server.request("/v1/messages", {
+      method: "POST",
+      body: JSON.stringify({
+        model: "gemini-test",
+        messages: [{ role: "user", content: "Hi" }],
+        max_tokens: 32,
+        output_config: {
+          format: { type: "json_schema", schema: { type: "object" } },
+        },
+      }),
+    })
+    expect(res.status).toBe(400)
+    expect(await res.text()).toContain("structured outputs")
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
   test("prefers the native Anthropic endpoint", () => {
     expect(
       selectCopilotMessagesEndpoint(["/chat/completions", "/v1/messages"]),

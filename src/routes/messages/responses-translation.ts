@@ -47,6 +47,7 @@ const REASONING_SIGNATURE_SEPARATOR = "@"
 export function translateAnthropicToResponses(
   payload: AnthropicMessagesPayload,
 ): ResponsesPayload {
+  const format = payload.output_config?.format
   const hasWebSearch = payload.tools?.some(
     (tool) => "type" in tool && tool.type.startsWith("web_search"),
   )
@@ -61,7 +62,18 @@ export function translateAnthropicToResponses(
       payload.metadata?.user_id ? { user_id: payload.metadata.user_id } : null,
     stream: payload.stream ?? false,
     store: false,
-    parallel_tool_calls: true,
+    parallel_tool_calls: !payload.tool_choice?.disable_parallel_tool_use,
+    text:
+      format?.type === "json_schema" ?
+        {
+          format: {
+            type: "json_schema",
+            name: "response",
+            schema: format.schema,
+            strict: true,
+          },
+        }
+      : undefined,
     ...(payload.output_config?.effort ?
       {
         reasoning: {
@@ -257,7 +269,7 @@ function translateTools(
         type: "function",
         name: tool.name,
         parameters: tool.input_schema,
-        strict: false,
+        strict: tool.strict ?? false,
         ...(tool.description ? { description: tool.description } : {}),
       }
     : translateWebSearchTool(tool),

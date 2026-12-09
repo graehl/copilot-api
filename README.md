@@ -233,6 +233,19 @@ These endpoints are designed to be compatible with the Anthropic Messages API.
 | `POST /v1/messages`              | `POST` | Creates a model response for a given conversation.           |
 | `POST /v1/messages/count_tokens` | `POST` | Calculates the number of tokens for a given set of messages. |
 
+`/v1/messages` prefers Copilot's native Messages endpoint. For models served
+through Responses or Chat Completions, it translates `output_config.effort`,
+JSON schemas in `output_config.format`, and `strict` on custom tools. Check
+the model's `capabilities.supports` in `/v1/models` for supported effort
+levels. When that record exists, the translated routes require
+`structured_outputs: true` for a JSON schema request and return HTTP 400
+if the flag is missing or false.
+
+Set `tool_choice.disable_parallel_tool_use` to `true` to request one tool
+call at most. The proxy forwards this as `parallel_tool_calls: false` on
+both OpenAI endpoints. Copilot's `gemini-3.8-flash` can still return
+multiple calls in one turn.
+
 ### Usage Monitoring Endpoints
 
 New endpoints for monitoring your Copilot usage and quotas.

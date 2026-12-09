@@ -30,6 +30,7 @@ interface ModelSupports {
   parallel_tool_calls?: boolean
   dimensions?: boolean
   reasoning_effort?: Array<string>
+  structured_outputs?: boolean
   [capability: string]: unknown
 }
 

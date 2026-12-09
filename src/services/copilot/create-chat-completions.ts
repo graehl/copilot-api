@@ -160,7 +160,19 @@ export interface ChatCompletionsPayload {
   presence_penalty?: number | null
   logit_bias?: Record<string, number> | null
   logprobs?: boolean | null
-  response_format?: { type: "json_object" } | null
+  reasoning_effort?: string
+  parallel_tool_calls?: boolean
+  response_format?:
+    | { type: "text" | "json_object" }
+    | {
+        type: "json_schema"
+        json_schema: {
+          name: string
+          schema: Record<string, unknown>
+          strict?: boolean
+        }
+      }
+    | null
   seed?: number | null
   tools?: Array<Tool> | null
   tool_choice?:
@@ -178,6 +190,7 @@ export interface Tool {
     name: string
     description?: string
     parameters: Record<string, unknown>
+    strict?: boolean
   }
 }
 

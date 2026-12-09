@@ -31,6 +31,8 @@ import { mapOpenAIStopReasonToAnthropic } from "./utils"
 export function translateToOpenAI(
   payload: AnthropicMessagesPayload,
 ): ChatCompletionsPayload {
+  const format = payload.output_config?.format
+  const disableParallel = payload.tool_choice?.disable_parallel_tool_use
   return {
     model: translateModelName(payload.model),
     messages: translateAnthropicMessagesToOpenAI(
@@ -43,6 +45,20 @@ export function translateToOpenAI(
     temperature: payload.temperature,
     top_p: payload.top_p,
     user: payload.metadata?.user_id,
+    reasoning_effort: payload.output_config?.effort,
+    response_format:
+      format?.type === "json_schema" ?
+        {
+          type: "json_schema",
+          json_schema: {
+            name: "response",
+            schema: format.schema,
+            strict: true,
+          },
+        }
+      : undefined,
+    parallel_tool_calls:
+      disableParallel === undefined ? undefined : !disableParallel,
     tools: translateAnthropicToolsToOpenAI(payload.tools),
     tool_choice: translateAnthropicToolChoiceToOpenAI(payload.tool_choice),
   }
@@ -232,6 +248,7 @@ function translateAnthropicToolsToOpenAI(
             name: tool.name,
             description: tool.description,
             parameters: tool.input_schema,
+            strict: tool.strict,
           },
         },
       ]
